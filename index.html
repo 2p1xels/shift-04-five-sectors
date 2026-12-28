@@ -56,7 +56,7 @@ button.sel{background:linear-gradient(135deg,#ffd06b,var(--amber));color:var(--i
 #touchControls.layout-edit .touch-pad,#touchControls.layout-edit #touchButtons button{outline:2px dashed #ffca64;outline-offset:3px;box-shadow:0 0 25px #ffb02050;cursor:grab}
 #touchControls.layout-edit .touch-pad:active,#touchControls.layout-edit #touchButtons button:active{cursor:grabbing}
 #touchControls.layout-edit #layoutHint,#touchControls.layout-edit #layoutReset{display:block}
-#touchControls.layout-edit #prompt{display:none}
+body.layout-edit #prompt{display:none}
 @media (pointer:coarse),(max-width:760px){
   .screen{padding:22px 16px 28px}
   h1{font-size:clamp(36px,10vw,56px);padding-left:12px;border-left-width:7px;margin-bottom:16px}
@@ -769,7 +769,7 @@ function clearTouchLayout(){
   if(layoutEditing)layoutToggle.textContent='SAVE LAYOUT';
 }
 function setLayoutEditing(on){
-  if(state!=='play')return;layoutEditing=on;resetTouchInputs();$('touchControls').classList.toggle('layout-edit',on);
+  if(state!=='play')return;layoutEditing=on;resetTouchInputs();$('touchControls').classList.toggle('layout-edit',on);document.body.classList.toggle('layout-edit',on);
   layoutToggle.textContent=on?'SAVE LAYOUT':'CUSTOMIZE';layoutReset.style.display=on?'block':'none';
   if(AC){if(on)AC.suspend();else AC.resume()}
 }
