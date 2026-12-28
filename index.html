@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SHIFT 04: FIVE SECTORS</title>
 <style>
 :root{--ink:#05070a;--bone:#d8d2c2;--amber:#ffb020;--red:#ff3b30;--green:#38e07b;--cyan:#7bdcff;--panel:#0c121a}
@@ -36,17 +36,27 @@ button.sel{background:linear-gradient(135deg,#ffd06b,var(--amber));color:var(--i
 #prompt{position:absolute;bottom:92px;width:100%;text-align:center;font-size:21px}
 #fx{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2}
 #touchControls{display:none;position:fixed;inset:auto 0 0;z-index:4;pointer-events:none;touch-action:none}
-.touch-pad{position:fixed;bottom:14px;width:124px;height:124px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#182532d9 0 38%,#080d14bd 70%);border:1px solid #83c9e875;box-shadow:inset 0 0 24px #5dc8ff18,0 5px 20px #0008;color:#b8d9e8;font-size:12px;letter-spacing:.12em;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
+.touch-pad{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#182532d9 0 38%,#080d14bd 70%);border:1px solid #83c9e875;box-shadow:inset 0 0 24px #5dc8ff18,0 5px 20px #0008;color:#b8d9e8;font-size:12px;letter-spacing:.12em;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
 #movePad{left:14px;border-color:#ffb0208c}
 #moveKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#ffcf6c,#b45c21);border:1px solid #ffe4a1;box-shadow:0 3px 13px #0009;pointer-events:none}
 #lookPad{right:14px;border-color:#7bdcff9c}
 #lookPad::after{content:"DRAG TO LOOK";position:absolute;bottom:22px;font-size:9px;color:#b8d9e8aa;letter-spacing:.08em}
-#touchButtons{position:fixed;right:150px;bottom:28px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
-#touchButtons button{width:92px;min-height:48px;padding:7px 9px;text-align:center;font-size:12px;letter-spacing:.04em;touch-action:none;user-select:none;-webkit-user-select:none}
+#touchButtons{display:contents}
+#touchButtons button{position:fixed;z-index:1;width:92px;min-height:48px;padding:7px 9px;text-align:center;font-size:12px;letter-spacing:.04em;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
+#runBtn{left:18px;bottom:calc(148px + env(safe-area-inset-bottom))}
 #runBtn{border-color:#ffb0209c}
 #runBtn.active{background:#9a5216;color:#fff1d3}
+#interactBtn{right:18px;bottom:calc(148px + env(safe-area-inset-bottom))}
 #interactBtn{border-color:#8fb9c9}
 #interactBtn.active{background:#244456;color:#e3f8ff}
+#layoutTools{display:none;position:fixed;top:calc(54px + env(safe-area-inset-top));left:8px;right:8px;align-items:center;justify-content:flex-end;gap:6px;pointer-events:auto;z-index:5}
+#layoutHint{display:none;margin-right:auto;padding:8px 10px;border:1px solid #527489;background:#07121de8;border-radius:5px;color:#d5edf9;font-size:11px;letter-spacing:.03em}
+#layoutTools button{min-height:36px;padding:7px 10px;font-size:11px;white-space:nowrap;text-align:center;touch-action:manipulation}
+#layoutReset{display:none}
+#touchControls.layout-edit .touch-pad,#touchControls.layout-edit #touchButtons button{outline:2px dashed #ffca64;outline-offset:3px;box-shadow:0 0 25px #ffb02050;cursor:grab}
+#touchControls.layout-edit .touch-pad:active,#touchControls.layout-edit #touchButtons button:active{cursor:grabbing}
+#touchControls.layout-edit #layoutHint,#touchControls.layout-edit #layoutReset{display:block}
+#touchControls.layout-edit #prompt{display:none}
 @media (pointer:coarse),(max-width:760px){
   .screen{padding:22px 16px 28px}
   h1{font-size:clamp(36px,10vw,56px);padding-left:12px;border-left-width:7px;margin-bottom:16px}
@@ -63,11 +73,13 @@ button.sel{background:linear-gradient(135deg,#ffd06b,var(--amber));color:var(--i
   #bars{left:12px;bottom:142px;width:min(42vw,165px);font-size:13px}
   #prompt{left:30%;top:88px;bottom:auto;width:40%;font-size:13px;line-height:1.35}
   body.playing #touchControls{display:block}
-  .touch-pad{width:116px;height:116px;bottom:14px}
+  body.playing #layoutTools{display:flex}
+  .touch-pad{width:116px;height:116px;bottom:calc(14px + env(safe-area-inset-bottom))}
   #movePad{left:12px}
   #lookPad{right:12px}
-  #touchButtons{right:136px;bottom:26px}
   #touchButtons button{width:82px;min-height:46px}
+  #runBtn{left:16px;bottom:calc(148px + env(safe-area-inset-bottom))}
+  #interactBtn{right:16px;bottom:calc(148px + env(safe-area-inset-bottom))}
 }
 </style>
 </head>
@@ -82,6 +94,7 @@ button.sel{background:linear-gradient(135deg,#ffd06b,var(--amber));color:var(--i
   <div id="movePad" class="touch-pad" role="group" aria-label="Move joystick">MOVE<i id="moveKnob"></i></div>
   <div id="touchButtons"><button id="runBtn" type="button" aria-pressed="false">SPRINT</button><button id="interactBtn" type="button">HOLD / USE</button></div>
   <div id="lookPad" class="touch-pad" role="group" aria-label="Drag here to look">LOOK</div>
+  <div id="layoutTools"><span id="layoutHint">Drag controls to rearrange</span><button id="layoutToggle" type="button">CUSTOMIZE</button><button id="layoutReset" type="button">RESET</button></div>
 </div>
 <div id="menu" class="screen on">
   <h1>SHIFT 04:<br>FIVE SECTORS</h1>
@@ -90,7 +103,7 @@ button.sel{background:linear-gradient(135deg,#ffd06b,var(--amber));color:var(--i
   <h2>Sector</h2><div class="row" id="maps"></div>
   <h2>Graphics quality</h2><div class="row qual"></div><h2>Headphones recommended. Contains flashing lights and sudden loud sounds.</h2>
   <button id="start">START DEPLOYMENT</button>
-  <h2>WASD or arrows to move. Mouse look starts on deployment; press M or click Mouse Look to toggle it. Esc pauses. Drag to look when Mouse Look is off. Shift to sprint. Press F or click Flashlight to toggle it. Hold E at breakers, tap E for lockers and batteries. Mobile: use the left pad to move, right pad to look, and hold SPRINT or HOLD / USE.</h2>
+  <h2>WASD or arrows to move. Mouse look starts on deployment; press M or click Mouse Look to toggle it. Esc pauses. Drag to look when Mouse Look is off. Shift to sprint. Press F or click Flashlight to toggle it. Hold E at breakers, tap E for lockers and batteries. Mobile: use the left and right thumb controls, then tap CUSTOMIZE to move them and save your layout.</h2>
 </div>
 <div id="pause" class="screen"><h1>Paused</h1><div class="row qual" style="margin-bottom:12px"></div><div class="row"><button id="resume">Resume</button><button data-a="restart">Restart</button><button data-a="menu">Main menu</button></div></div>
 <div id="end" class="screen"><h1 id="endt"></h1><p id="endp"></p><br><div class="row"><button data-a="restart">Restart (R)</button><button data-a="menu">Main menu</button></div></div>
@@ -677,7 +690,7 @@ function horror(dt){
 
 /* ---------- flow, input, menu ---------- */
 const keys={}, cv=renderer.domElement;
-let touchMoveX=0,touchMoveY=0,touchSprint=false,touchInteractHeld=false;
+let touchMoveX=0,touchMoveY=0,touchSprint=false,touchInteractHeld=false,layoutEditing=false,layoutDrag=null;
 function resetTouchInputs(){
   touchMoveX=touchMoveY=0;touchSprint=false;touchInteractHeld=false;keys.KeyE=false;movePointer=lookPointer=null;
   const k=$('moveKnob');if(k){k.style.left='50%';k.style.top='50%'}
@@ -739,32 +752,66 @@ addEventListener('mousemove',e=>{
   yaw-=e.movementX*.0028;pitch=Math.max(-.2,Math.min(.75,pitch+e.movementY*.0022));
 });
 const movePad=$('movePad'),moveKnob=$('moveKnob'),lookPad=$('lookPad'),runBtn=$('runBtn'),interactBtn=$('interactBtn');
+const touchLayoutItems=[movePad,lookPad,runBtn,interactBtn],touchLayoutKey='shift04-touch-layout-v1',layoutToggle=$('layoutToggle'),layoutReset=$('layoutReset');
 let movePointer=null,lookPointer=null,lookTouchX=0,lookTouchY=0;
+function storedTouchLayout(){try{const v=JSON.parse(localStorage.getItem(touchLayoutKey)||'{}');return v&&typeof v==='object'?v:{}}catch(e){return {}}}
+function applyTouchLayout(){
+  const saved=storedTouchLayout();
+  for(const el of touchLayoutItems){const p=saved[el.id];if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;const r=el.getBoundingClientRect(),x=Math.max(r.width/2+8,Math.min(innerWidth-r.width/2-8,p.x*innerWidth)),y=Math.max(r.height/2+56,Math.min(innerHeight-r.height/2-8,p.y*innerHeight));el.style.left=`${x/innerWidth*100}%`;el.style.top=`${y/innerHeight*100}%`;el.style.right='auto';el.style.bottom='auto';el.style.transform='translate(-50%,-50%)'}
+}
+function saveTouchLayout(){
+  const saved={};for(const el of touchLayoutItems){const r=el.getBoundingClientRect();saved[el.id]={x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight}}
+  try{localStorage.setItem(touchLayoutKey,JSON.stringify(saved))}catch(e){}
+}
+function clearTouchLayout(){
+  try{localStorage.removeItem(touchLayoutKey)}catch(e){}
+  for(const el of touchLayoutItems){el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.transform=''}
+  if(layoutEditing)layoutToggle.textContent='SAVE LAYOUT';
+}
+function setLayoutEditing(on){
+  if(state!=='play')return;layoutEditing=on;resetTouchInputs();$('touchControls').classList.toggle('layout-edit',on);
+  layoutToggle.textContent=on?'SAVE LAYOUT':'CUSTOMIZE';layoutReset.style.display=on?'block':'none';
+  if(AC){if(on)AC.suspend();else AC.resume()}
+}
+function beginLayoutDrag(e){
+  if(!layoutEditing)return;e.preventDefault();const el=e.currentTarget,r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  el.style.left=`${cx/innerWidth*100}%`;el.style.top=`${cy/innerHeight*100}%`;el.style.right='auto';el.style.bottom='auto';el.style.transform='translate(-50%,-50%)';
+  layoutDrag={id:e.pointerId,el,ox:e.clientX-cx,oy:e.clientY-cy};el.setPointerCapture(e.pointerId);
+}
+function moveLayoutDrag(e){
+  if(!layoutDrag||e.pointerId!==layoutDrag.id)return;e.preventDefault();const el=layoutDrag.el,r=el.getBoundingClientRect(),x=Math.max(r.width/2+8,Math.min(innerWidth-r.width/2-8,e.clientX-layoutDrag.ox)),y=Math.max(r.height/2+56,Math.min(innerHeight-r.height/2-8,e.clientY-layoutDrag.oy));
+  el.style.left=`${x/innerWidth*100}%`;el.style.top=`${y/innerHeight*100}%`;
+}
+function endLayoutDrag(e){if(!layoutDrag||e.pointerId!==layoutDrag.id)return;layoutDrag=null;saveTouchLayout()}
+for(const el of touchLayoutItems){el.addEventListener('pointerdown',beginLayoutDrag);el.addEventListener('pointermove',moveLayoutDrag);el.addEventListener('pointerup',endLayoutDrag);el.addEventListener('pointercancel',endLayoutDrag);el.addEventListener('lostpointercapture',endLayoutDrag)}
+applyTouchLayout();
 function updateTouchMove(e){
   const r=movePad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,limit=r.width*.34;
   let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy);if(len>limit){dx*=limit/len;dy*=limit/len}
   touchMoveX=len<limit*.12?0:dx/limit;touchMoveY=len<limit*.12?0:dy/limit;moveKnob.style.left=`${50+dx/r.width*100}%`;moveKnob.style.top=`${50+dy/r.height*100}%`;
 }
-movePad.addEventListener('pointerdown',e=>{if(state!=='play')return;e.preventDefault();movePointer=e.pointerId;movePad.setPointerCapture(e.pointerId);updateTouchMove(e)});
-movePad.addEventListener('pointermove',e=>{if(e.pointerId===movePointer)updateTouchMove(e)});
+movePad.addEventListener('pointerdown',e=>{if(state!=='play'||layoutEditing)return;e.preventDefault();movePointer=e.pointerId;movePad.setPointerCapture(e.pointerId);updateTouchMove(e)});
+movePad.addEventListener('pointermove',e=>{if(!layoutEditing&&e.pointerId===movePointer)updateTouchMove(e)});
 function endMove(e){if(e.pointerId!==movePointer)return;movePointer=null;touchMoveX=touchMoveY=0;moveKnob.style.left=moveKnob.style.top='50%'}
 movePad.addEventListener('pointerup',endMove);movePad.addEventListener('pointercancel',endMove);movePad.addEventListener('lostpointercapture',endMove);
-lookPad.addEventListener('pointerdown',e=>{if(state!=='play')return;e.preventDefault();lookPointer=e.pointerId;lookTouchX=e.clientX;lookTouchY=e.clientY;lookPad.setPointerCapture(e.pointerId);lookPad.classList.add('active')});
-lookPad.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;e.preventDefault();const dx=e.clientX-lookTouchX,dy=e.clientY-lookTouchY;lookTouchX=e.clientX;lookTouchY=e.clientY;yaw-=dx*.006;pitch=Math.max(-.2,Math.min(.75,pitch+dy*.004))});
+lookPad.addEventListener('pointerdown',e=>{if(state!=='play'||layoutEditing)return;e.preventDefault();lookPointer=e.pointerId;lookTouchX=e.clientX;lookTouchY=e.clientY;lookPad.setPointerCapture(e.pointerId);lookPad.classList.add('active')});
+lookPad.addEventListener('pointermove',e=>{if(layoutEditing||e.pointerId!==lookPointer)return;e.preventDefault();const dx=e.clientX-lookTouchX,dy=e.clientY-lookTouchY;lookTouchX=e.clientX;lookTouchY=e.clientY;yaw-=dx*.006;pitch=Math.max(-.2,Math.min(.75,pitch+dy*.004))});
 function endLook(e){if(e.pointerId!==lookPointer)return;lookPointer=null;lookPad.classList.remove('active')}
 lookPad.addEventListener('pointerup',endLook);lookPad.addEventListener('pointercancel',endLook);lookPad.addEventListener('lostpointercapture',endLook);
-runBtn.addEventListener('pointerdown',e=>{if(state!=='play')return;e.preventDefault();runBtn.setPointerCapture(e.pointerId);touchSprint=true;runBtn.classList.add('active');runBtn.setAttribute('aria-pressed','true')});
+runBtn.addEventListener('pointerdown',e=>{if(state!=='play'||layoutEditing)return;e.preventDefault();runBtn.setPointerCapture(e.pointerId);touchSprint=true;runBtn.classList.add('active');runBtn.setAttribute('aria-pressed','true')});
 function endSprint(){touchSprint=false;runBtn.classList.remove('active');runBtn.setAttribute('aria-pressed','false')}
 runBtn.addEventListener('pointerup',endSprint);runBtn.addEventListener('pointercancel',endSprint);runBtn.addEventListener('lostpointercapture',endSprint);
-interactBtn.addEventListener('pointerdown',e=>{if(state!=='play')return;e.preventDefault();interactBtn.setPointerCapture(e.pointerId);touchInteractHeld=true;keys.KeyE=true;interactBtn.classList.add('active');interact()});
+interactBtn.addEventListener('pointerdown',e=>{if(state!=='play'||layoutEditing)return;e.preventDefault();interactBtn.setPointerCapture(e.pointerId);touchInteractHeld=true;keys.KeyE=true;interactBtn.classList.add('active');interact()});
 function endTouchInteract(){touchInteractHeld=false;keys.KeyE=false;interactBtn.classList.remove('active')}
 interactBtn.addEventListener('pointerup',endTouchInteract);interactBtn.addEventListener('pointercancel',endTouchInteract);interactBtn.addEventListener('lostpointercapture',endTouchInteract);
+layoutToggle.addEventListener('click',()=>{if(layoutEditing)setLayoutEditing(false);else setLayoutEditing(true)});
+layoutReset.addEventListener('click',clearTouchLayout);
 document.addEventListener('pointerlockchange',()=>{
   syncLookControl();
   if(!document.pointerLockElement){if(state==='play'&&!suppressUnlockPause)pause();suppressUnlockPause=false}
 });
 addEventListener('blur',pause);
-addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);applyTouchLayout()});
 
 function renderMenu(){
   $('diffs').innerHTML=Object.keys(DIFFS).map(k=>`<button class="${k===diffName?'sel':''}" data-d="${k}">${k}</button>`).join('');
@@ -790,7 +837,7 @@ let last=performance.now();
   requestAnimationFrame(loop);
   const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   if(!scene)return;
-  if(state==='play')update(dt);else if(state==='dying')dying(dt);
+  if(state==='play'&&!layoutEditing)update(dt);else if(state==='dying')dying(dt);
   if(state==='play'||state==='dying'){renderPass.scene=scene;fxPass.uniforms.t.value+=dt;composer.render()}
 })(last);
 </script>
