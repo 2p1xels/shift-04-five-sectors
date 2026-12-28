@@ -29,6 +29,8 @@ button.sel{background:linear-gradient(135deg,#ffd06b,var(--amber));color:var(--i
 #lightBtn,#pbtn{pointer-events:auto;font-size:14px;padding:8px 11px}
 #lightBtn.is-on{border-color:#ffcf59;color:#ffe29b;box-shadow:inset 0 0 18px #ffb0201a}
 #lightBtn:not(.is-on){color:#aab1bc}
+#lookBtn{pointer-events:auto;font-size:14px;padding:8px 11px}
+#lookBtn.is-on{border-color:var(--cyan);color:#c8f0ff;box-shadow:inset 0 0 18px #3abaff18}
 #bars{position:absolute;left:16px;bottom:16px;width:230px}
 .bar{height:9px;background:#222a33;margin:3px 0 8px}.bar i{display:block;height:100%}
 #prompt{position:absolute;bottom:92px;width:100%;text-align:center;font-size:21px}
@@ -38,7 +40,7 @@ button.sel{background:linear-gradient(135deg,#ffd06b,var(--amber));color:var(--i
 <body>
 <div id="fx"></div>
 <div id="hud">
-  <div id="top"><span id="badge"></span><span id="mapname"></span><span id="count"></span><span id="lookHint">Click once to capture mouse</span><button id="lightBtn" type="button" aria-pressed="true">Flashlight ON (F)</button><button id="pbtn" type="button">Pause (Esc)</button></div>
+  <div id="top"><span id="badge"></span><span id="mapname"></span><span id="count"></span><span id="lookHint">Mouse look starts on deployment</span><button id="lookBtn" type="button" aria-pressed="true">Mouse look ON (M)</button><button id="lightBtn" type="button" aria-pressed="true">Flashlight ON (F)</button><button id="pbtn" type="button">Pause (Esc)</button></div>
   <div id="prompt"></div>
   <div id="bars">Stamina<div class="bar"><i id="st" style="background:var(--green)"></i></div>Battery<div class="bar"><i id="bt" style="background:var(--amber)"></i></div></div>
 </div>
@@ -49,7 +51,7 @@ button.sel{background:linear-gradient(135deg,#ffd06b,var(--amber));color:var(--i
   <h2>Sector</h2><div class="row" id="maps"></div>
   <h2>Graphics quality</h2><div class="row qual"></div><h2>Headphones recommended. Contains flashing lights and sudden loud sounds.</h2>
   <button id="start">START DEPLOYMENT</button>
-  <h2>WASD or arrows to move. Click once to capture the mouse and turn; Esc pauses and releases it. Drag to look if capture is unavailable. Shift to sprint. Press F or click Flashlight to toggle it. Hold E at breakers, tap E for lockers and batteries.</h2>
+  <h2>WASD or arrows to move. Mouse look starts on deployment; press M or click Mouse Look to toggle it. Esc pauses. Drag to look when Mouse Look is off. Shift to sprint. Press F or click Flashlight to toggle it. Hold E at breakers, tap E for lockers and batteries.</h2>
 </div>
 <div id="pause" class="screen"><h1>Paused</h1><div class="row qual" style="margin-bottom:12px"></div><div class="row"><button id="resume">Resume</button><button data-a="restart">Restart</button><button data-a="menu">Main menu</button></div></div>
 <div id="end" class="screen"><h1 id="endt"></h1><p id="endp"></p><br><div class="row"><button data-a="restart">Restart (R)</button><button data-a="menu">Main menu</button></div></div>
@@ -83,7 +85,7 @@ const MAPS=[
 ];
 
 let diffName='HARD', mapIdx=0, state='menu', pausedAt=0;
-let D,map,G,scene,P,M,N,done,T,blk,nt,hb,msg='',msgT=0,yaw=0,pitch=.22;
+let D,map,G,scene,P,M,N,done,T,blk,nt,hb,msg='',msgT=0,yaw=0,pitch=.22,lookEnabled=false,suppressUnlockPause=false;
 let walls,props,lockers,batteries,breakers,waves,decoys,hemi,fill,spot,beam,detailGroup;
 
 /* ---------- grid: collision, sight, paths ---------- */
@@ -327,6 +329,13 @@ function interact(){
     if(i>=0){scene.remove(batteries.splice(i,1)[0]);P.bat=Math.min(100,P.bat+45);syncFlashlight();tone(660,.25,'sine',.2,1320)}
   }
 }
+function syncLookControl(){
+  const b=$('lookBtn');if(!b)return;
+  b.textContent=`Mouse look ${lookEnabled?'ON':'OFF'} (M)`;b.classList.toggle('is-on',lookEnabled);
+  b.setAttribute('aria-pressed',String(lookEnabled));
+  $('lookHint').textContent=document.pointerLockElement===cv?'Mouse captured · Esc pauses':lookEnabled?'Mouse look on · M toggles':'Mouse look off · M toggles';
+}
+function setLookMode(on){lookEnabled=!!on;syncLookControl();if(lookEnabled)lock();else unlock(false)}
 function syncFlashlight(){
   const b=$('lightBtn');if(!b)return;
   const on=!!P?.light;b.textContent=`Flashlight ${on?'ON':'OFF'} (F)`;b.classList.toggle('is-on',on);
@@ -631,11 +640,11 @@ function horror(dt){
 const keys={}, cv=renderer.domElement;
 function show(id){for(const s of['menu','pause','end'])$(s).classList.toggle('on',s===id);$('hud').style.display=id==='menu'?'none':'block'}
 function lock(){try{const r=cv.requestPointerLock&&cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
-function unlock(){if(document.pointerLockElement)document.exitPointerLock()}
-function release(){for(const k in keys)keys[k]=false;setHum(null);unlock()}
-function start(){audio();build();state='play';show('');lock()}
+function unlock(pauseOnExit=true){if(document.pointerLockElement){suppressUnlockPause=!pauseOnExit;document.exitPointerLock()}}
+function release(){for(const k in keys)keys[k]=false;setHum(null);lookEnabled=false;syncLookControl();unlock(false)}
+function start(){audio();build();state='play';show('');setLookMode(true)}
 function pause(){if(state!=='play')return;state='pause';pausedAt=performance.now();release();show('pause');AC.suspend()}
-function resume(){state='play';AC.resume();show('');lock()}
+function resume(){state='play';AC.resume();show('');setLookMode(true)}
 function toMenu(){state='menu';release();show('menu');$('fx').style.cssText='';if(AC)AC.suspend()}
 
 function finish(win){
@@ -671,22 +680,22 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP'){
     if(state==='play')pause();else if(state==='pause'&&performance.now()-pausedAt>300)resume();
   }else if(state==='over'&&e.code==='KeyR')start();
+  else if(state==='play'&&e.code==='KeyM')setLookMode(!lookEnabled);
   else if(state==='play'&&e.code==='KeyF')toggleFlashlight();
   else if(state==='play'&&e.code==='KeyE')interact();
 });
 addEventListener('keyup',e=>keys[e.code]=false);
 let drag=false;
 cv.addEventListener('mousedown',()=>{drag=true});
-cv.addEventListener('click',()=>{if(state==='play'&&!document.pointerLockElement)lock()});
+cv.addEventListener('click',()=>{if(state==='play'&&!lookEnabled)setLookMode(true);else if(state==='play'&&!document.pointerLockElement)lock()});
 addEventListener('mouseup',()=>drag=false);
 addEventListener('mousemove',e=>{
-  if(state!=='play'||!(drag||document.pointerLockElement===cv))return;
+  if(state!=='play'||!(lookEnabled||drag||document.pointerLockElement===cv)||(!document.pointerLockElement&&e.target instanceof Element&&e.target.closest('#hud')))return;
   yaw-=e.movementX*.0028;pitch=Math.max(-.2,Math.min(.75,pitch+e.movementY*.0022));
 });
 document.addEventListener('pointerlockchange',()=>{
-  const locked=document.pointerLockElement===cv;
-  $('lookHint').textContent=locked?'Mouse captured · Esc pauses':'Click scene once to turn';
-  if(!document.pointerLockElement)pause();
+  syncLookControl();
+  if(!document.pointerLockElement){if(state==='play'&&!suppressUnlockPause)pause();suppressUnlockPause=false}
 });
 addEventListener('blur',pause);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)});
@@ -704,6 +713,7 @@ addEventListener('click',e=>{
   else if(b.id==='start'||b.dataset.a==='restart')start();
   else if(b.id==='resume')resume();
   else if(b.id==='pbtn')pause();
+  else if(b.id==='lookBtn')setLookMode(!lookEnabled);
   else if(b.id==='lightBtn')toggleFlashlight();
   else if(b.dataset.a==='menu')toMenu();
 });
